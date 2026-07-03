@@ -1,75 +1,73 @@
-# React + TypeScript + Vite
+# TorrentHealer
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A desktop torrent client with **Auto Health Repair**: instead of letting weak
+torrents fail slowly, it detects low-seed or stalled torrents and actively
+recovers them.
 
-Currently, two official plugins are available:
+- React 19 + TypeScript UI (Vite, zustand)
+- Python backend: FastAPI + libtorrent 2.0, WebSocket live updates
+- Ships as a single Windows exe (pywebview window + PyInstaller)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Auto Health Repair
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+A monitor samples every torrent every 10 s (seeds, peers, availability,
+payload progress) and drives a state machine:
 
 ```
+healthy → degraded → stalled → repairing → recovered | exhausted
+```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+When a torrent stalls, an escalating repair ladder runs (with cooldowns
+between steps, each step logged in the UI's Health tab):
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+1. Re-announce to all existing trackers + DHT
+2. Inject fresh public trackers (daily-refreshed ngosang/trackerslist)
+3. Fall back to tracker-independent peer discovery (DHT/PEX/LSD)
+4. Reset peer connections
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+If nothing works the torrent is marked *exhausted*: it retries hourly and the
+Health tab shows a diagnosis (availability, what was tried, advice). Repair
+can be forced per-torrent ("Repair Now") or disabled per-torrent/globally.
 
+## Development
+
+```powershell
+# one-time setup (libtorrent needs Python <= 3.13)
+py -3.13 -m venv .venv
+.venv\Scripts\python -m pip install -r backend\requirements.txt
+npm install
+
+# run (two terminals)
+npm run dev            # vite dev server with HMR on :5173
+npm run dev:backend    # backend on :8737 + desktop window pointed at :5173
+
+# backend without a window (API testing)
+.venv\Scripts\python -m backend.app.main --headless
+```
+
+The backend REST API lives under `http://127.0.0.1:8737/api/…`; live state is
+pushed over `ws://127.0.0.1:8737/ws` (1 Hz snapshots + health events).
+
+## Release build
+
+```powershell
+npm run build:app      # builds the UI, then PyInstaller → release\TorrentHealer.exe
+```
+
+The exe is fully self-contained (UI + backend + libtorrent). App data
+(settings, fastresume, tracker cache, `app.log`) lives in
+`%APPDATA%\TorrentHealer`.
+
+## Layout
+
+```
+src/                    React UI (components, zustand store, WS client)
+backend/app/
+  main.py               entry point (window / --dev / --headless)
+  server.py, ws.py      FastAPI app + WebSocket hub
+  api/                  REST routers (torrents, health, settings)
+  engine/session.py     libtorrent session + alert loop
+  engine/torrents.py    add/control/snapshot + fastresume persistence
+  engine/health/        monitor (state machine), repair (ladder), trackers (list service)
+backend/torrent_healer.spec   PyInstaller spec
 ```

@@ -5,13 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:backend": ".venv\\Scripts\\python -m backend.app.main --dev",
     "build": "tsc -b && vite build",
+    "build:app": "npm run build && .venv\\Scripts\\pyinstaller backend/torrent_healer.spec --distpath release --workpath build -y",
     "lint": "eslint .",
     "preview": "vite preview"
   },
   "dependencies": {
     "react": "^19.2.7",
-    "react-dom": "^19.2.7"
+    "react-dom": "^19.2.7",
+    "zustand": "^5.0.14"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

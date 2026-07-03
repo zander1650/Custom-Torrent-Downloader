@@ -1,0 +1,8 @@
+libtorrent==2.0.13
+fastapi==0.128.3
+uvicorn==0.40.0
+pywebview==6.1
+httpx==0.28.1
+websockets==15.0.1
+python-multipart==0.0.21
+pyinstaller==6.17.0
