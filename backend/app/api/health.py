@@ -15,4 +15,4 @@ def health(ih: str, request: Request):
     return {
         "diagnosis": state.monitor.get_diagnosis(ih),
         "log": state.monitor.get_log(ih),
-    
+    }
