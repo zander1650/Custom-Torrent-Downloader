@@ -1,6 +1,6 @@
 # TorrentHealer
 
-This Application aims to solve the issue I faced with downloading many Linux ISO's over the years, Qbittorrent having seeds fail constantly and struggling to repair even when re-announcing and stopping and restarting seed attempts in .torrent files
+This Application aims to solve the issue I faced with downloading many Linux ISO's over the years, Qbittorrent having files fail constantly and struggling to repair even when re-announcing and stopping and restarting seed attempts in .torrent files
 
 A desktop torrent client with **Auto Health Repair**: instead of letting weak
 torrents fail slowly, it detects low-seed or stalled torrents and actively
