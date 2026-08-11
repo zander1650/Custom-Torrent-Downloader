@@ -4,7 +4,7 @@ This Application aims to solve the issue I faced with downloading many files ove
 
 A desktop torrent client with **Auto Health Repair**: instead of letting weak
 torrents fail slowly, it detects low-seed or stalled torrents and actively
-recovers them.
+recovers them..
 
 - React 19 + TypeScript UI (Vite, zustand)
 - Python backend: FastAPI + libtorrent 2.0, WebSocket live updates
